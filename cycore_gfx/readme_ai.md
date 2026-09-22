@@ -55,3 +55,15 @@ Pixels may be RGB565 numbers, `0xFFFF`, `#RRGGBB`, or `[r,g,b]`. Local image fie
 - 240×320 canvas: 153,600 bytes
 
 PSRAM should be enabled for the target board. Full-frame transfer targets are under 100ms for 240×240 and under 120ms for 240×320 under normal wiring at 32MHz, but actual timing depends on the module and wiring quality.
+
+## Embedded video (1.1.0)
+
+Requires matching web editor and cloud compiler updates. New blocks: `cycore_gfx_video_resource` (serializable `field_cycore_video`), `cycore_gfx_video_audio`, `cycore_gfx_video_play`, `cycore_gfx_video_control`, `cycore_gfx_video_volume`, `cycore_gfx_video_state`, `cycore_gfx_video_error`. Resource reporter type: `CycoreVideo`. Default audio pins: BCLK 38 / WS 39 / DOUT 40. Initialize audio before playing resources with audio. Controls do not require loop polling.
+
+The browser accepts a source <=5 MiB, converts at 10 fps, fits/letterboxes 240×240 / 240×320 / 320×240, and encodes baseline JPEG plus 16kHz signed little-endian mono PCM. Source audio timestamps are normalized relative to the first video frame, preserving leading silence. The first video stream and default audio stream are selected. Resource cap: 7 MiB; compiler independently checks the total firmware capacity. Original file is not persisted; converted resource is. Do not claim every <=5 MiB input will fit.
+
+CGV1 binary layout: magic (4 bytes), then seven uint32 LE values: width, height, frameCount, durationMs, audioOffset, sampleCount, sampleRate. Header size is 32 bytes. Each frame index is an absolute uint32 offset plus uint32 length. Contiguous JPEG bytes follow the index; PCM follows at audioOffset. Duration is frameCount*100ms; audio is either absent or frameCount*1600 samples. Field metadata includes version=1, sourceSize, base64, crc32 (IEEE), fileName and preview metadata. Generator validates bounds and checksum, deduplicates identical binary resources, emits PROGMEM arrays, and rejects pending/invalid resources.
+
+`CycoreVideoPlayer` states: STOPPED=0, PLAYING=1, PAUSED=2, ENDED=3, ERROR=4. Audio uses standard I2S stereo slots with duplicated mono samples, 2×10ms DMA buffers and sent callbacks as the playback clock. Video drops late frames without slowing sound; silent clips use the monotonic clock. An underrun stops with an error. A recursive display lock coordinates decoding, canvas drawing, refresh, reinitialization and rotation. Pause/stop disable audio and preserve the displayed frame. Resume rebuilds DMA from the completed sample position (10ms granularity). Hardware timing acceptance remains required.
+
+The `CYCORE_VIDEO_AUTOPARTITION_V1` code marker enables server planning only for wifiduino32s3. Project-local `.cycore/video-partitions.csv` and `cycoreVideoPartition` retain the layout. Standard dual OTA + FFat layouts are supported. Measurement artifacts are discarded; final artifacts include validated partition data. Existing generated layouts never shrink automatically. Browser USB flashing reads device capacity and old partition data before any destructive write.

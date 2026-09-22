@@ -30,5 +30,12 @@
   "cycore_gfx_fill_triangle": {"message0": "填滿三角形 X0 %1 Y0 %2 X1 %3 Y1 %4 X2 %5 Y2 %6 顏色 %7"},
   "cycore_gfx_bitmap_data": {"message0": "本地圖像資料 %1"},
   "cycore_gfx_draw_image": {"message0": "在 X %1 Y %2 繪製本地圖像 %3"},
-  "cycore_gfx_image_file": {"message0": "選擇本地圖片 %1", "message1": "繪製到 X %1 Y %2 尺寸 寬 %3 高 %4"}
+  "cycore_gfx_image_file": {"message0": "選擇本地圖片 %1", "message1": "繪製到 X %1 Y %2 尺寸 寬 %3 高 %4"},
+  "cycore_gfx_video_audio": {"message0": "初始化影片聲音 BCLK %1 WS %2 DOUT %3"},
+  "cycore_gfx_video_resource": {"message0": "影片 %1"},
+  "cycore_gfx_video_play": {"message0": "播放影片 %1 X %2 Y %3 循環 %4"},
+  "cycore_gfx_video_control": {"message0": "影片 %1"},
+  "cycore_gfx_video_volume": {"message0": "影片音量 (0–100) %1"},
+  "cycore_gfx_video_state": {"message0": "影片狀態"},
+  "cycore_gfx_video_error": {"message0": "影片錯誤訊息"}
 }

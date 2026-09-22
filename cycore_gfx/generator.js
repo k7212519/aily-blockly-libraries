@@ -16,6 +16,7 @@ function cycoreGfxSetWarning(block, message) {
 }
 
 function cycoreGfxEnsureCore(generator) {
+  generator.addLibrary('cycore_video_lock', '#include <CycoreVideo.h>');
   generator.addLibrary('cycore_gfx_spi', '#include <SPI.h>');
   generator.addLibrary('cycore_gfx_adafruit_gfx', '#include <Adafruit_GFX.h>');
   generator.addLibrary('cycore_gfx_st7789', '#include <Adafruit_ST7789.h>');
@@ -112,6 +113,7 @@ const CycoreGfxImage cycoreGfxEmptyImage = {nullptr, 0, 0};
 
   generator.addFunction('cycore_gfx_core_functions', String.raw`
 static void cycoreGfxDeleteCanvas() {
+  CycoreGfxGuard cycoreGuard;
   if (cycoreGfxCanvas) {
     delete cycoreGfxCanvas;
     cycoreGfxCanvas = nullptr;
@@ -119,6 +121,7 @@ static void cycoreGfxDeleteCanvas() {
 }
 
 static bool cycoreGfxCreateCanvas() {
+  CycoreGfxGuard cycoreGuard;
   cycoreGfxDeleteCanvas();
   if (!cycoreGfxDisplay) return false;
   cycoreGfxCanvas = new (std::nothrow)
@@ -148,6 +151,8 @@ static bool cycoreGfxBegin(uint16_t panelWidth, uint16_t panelHeight,
                            uint8_t rotation, uint32_t spiFrequency,
                            int8_t sck, int8_t mosi, int8_t rst,
                            int8_t dc, int8_t cs, int8_t bl) {
+  CycoreGfxGuard cycoreGuard;
+  cycoreVideo.stop();
   cycoreGfxReady = false;
   cycoreGfxDeleteCanvas();
   if (cycoreGfxDisplay) {
@@ -179,6 +184,8 @@ static bool cycoreGfxBegin(uint16_t panelWidth, uint16_t panelHeight,
 }
 
 static bool cycoreGfxSetRotation(uint8_t rotation) {
+  CycoreGfxGuard cycoreGuard;
+  cycoreVideo.stop();
   if (!cycoreGfxDisplay) {
     cycoreGfxReady = false;
     return false;
@@ -190,12 +197,14 @@ static bool cycoreGfxSetRotation(uint8_t rotation) {
 }
 
 static bool cycoreGfxSetFrequency(uint32_t spiFrequency) {
+  CycoreGfxGuard cycoreGuard;
   if (!cycoreGfxDisplay) return false;
   cycoreGfxDisplay->setSPISpeed(spiFrequency);
   return true;
 }
 
 static void cycoreGfxSetBacklight(bool enabled) {
+  CycoreGfxGuard cycoreGuard;
   if (cycoreGfxBacklightPin >= 0) {
     digitalWrite(cycoreGfxBacklightPin, enabled ? HIGH : LOW);
   }
@@ -204,6 +213,7 @@ static void cycoreGfxSetBacklight(bool enabled) {
 static void cycoreGfxSetTextColor(uint16_t foreground,
                                   uint16_t background,
                                   bool opaque) {
+  CycoreGfxGuard cycoreGuard;
   cycoreGfxTextForeground = foreground;
   cycoreGfxTextBackground = background;
   cycoreGfxTextOpaque = opaque;
@@ -221,6 +231,7 @@ static void cycoreGfxSetTextColor(uint16_t foreground,
 
 static void cycoreGfxDrawText(int32_t x, int32_t y, const String &text,
                               const uint8_t *font, uint8_t scale) {
+  CycoreGfxGuard cycoreGuard;
   if (!cycoreGfxReady || !cycoreGfxCanvas) return;
   if (font) {
     cycoreGfxUnicode.setFont(font);
@@ -236,6 +247,7 @@ static void cycoreGfxDrawText(int32_t x, int32_t y, const String &text,
 }
 
 static bool cycoreGfxPresent() {
+  CycoreGfxGuard cycoreGuard;
   if (!cycoreGfxReady || !cycoreGfxDisplay || !cycoreGfxCanvas ||
       !cycoreGfxCanvas->getBuffer()) return false;
   const uint16_t width = cycoreGfxCanvas->width();
@@ -250,6 +262,7 @@ static bool cycoreGfxPresent() {
 
 static bool cycoreGfxPresentRegion(int32_t x, int32_t y,
                                    int32_t width, int32_t height) {
+  CycoreGfxGuard cycoreGuard;
   if (!cycoreGfxReady || !cycoreGfxDisplay || !cycoreGfxCanvas ||
       !cycoreGfxCanvas->getBuffer() || width <= 0 || height <= 0) return false;
 
@@ -282,6 +295,7 @@ static bool cycoreGfxPresentRegion(int32_t x, int32_t y,
 
 static void cycoreGfxBlit(int32_t x, int32_t y,
                           const CycoreGfxImage &image) {
+  CycoreGfxGuard cycoreGuard;
   if (!cycoreGfxReady || !cycoreGfxCanvas || !cycoreGfxCanvas->getBuffer() ||
       !image.data || image.width == 0 || image.height == 0) return;
 
@@ -706,3 +720,115 @@ Arduino.forBlock['cycore_gfx_image_file'] = function(block, generator) {
     return '';
   }
 };
+
+// Scope the display lock to individual operations, never user loop bodies.
+Object.keys(Arduino.forBlock).filter(type => type.startsWith('cycore_gfx_')).forEach(type => {
+  if (type === 'cycore_gfx_frame') return;
+  const original = Arduino.forBlock[type];
+  Arduino.forBlock[type] = function(block, generator) {
+    const code = original(block, generator);
+    return typeof code === 'string' && code ? '{ CycoreGfxGuard cycoreGuard;\n' + code + '}\n' : code;
+  };
+});
+
+function cycoreGfxVideoCore(generator) {
+  cycoreGfxEnsureCore(generator);
+  generator.addLibrary('cycore_video_jpeg', '#include <TJpg_Decoder.h>');
+  generator.addObject('cycore_video_marker', '// CYCORE_VIDEO_AUTOPARTITION_V1');
+  generator.addFunction('cycore_video_render', `
+static bool cycoreVideoPixels(int16_t x, int16_t y, uint16_t w, uint16_t h, uint16_t* pixels) {
+  if (!cycoreGfxReady || !cycoreGfxCanvas) return false;
+  cycoreGfxCanvas->drawRGBBitmap(x, y, pixels, w, h);
+  return true;
+}
+static bool cycoreVideoRender(const uint8_t* data, uint32_t size, int16_t x, int16_t y) {
+  CycoreGfxGuard guard;
+  if (!cycoreGfxReady || !cycoreGfxCanvas) return false;
+  // TJpg_Decoder callbacks read TJpgDec.thisPtr; use that same instance.
+  TJpgDec.setCallback(cycoreVideoPixels);
+  TJpgDec.setSwapBytes(false);
+  TJpgDec.setJpgScale(1);
+  uint16_t w=0, h=0;
+  if (TJpgDec.getJpgSize(&w, &h, data, size) != JDR_OK) return false;
+  if (TJpgDec.drawJpg(x, y, data, size) != JDR_OK) return false;
+  cycoreGfxPresentRegion(x, y, w, h);
+  return true;
+}
+`);
+}
+
+function cycoreGfxVideoBytes(raw) {
+  if (raw == null || (typeof raw === 'string' && !raw.trim())) throw new Error('请先选择视频文件并等待转换完成');
+  let meta;
+  try { meta = typeof raw === 'string' ? JSON.parse(raw) : raw; }
+  catch (_) { throw new Error('视频资源数据不完整，请重新选择视频文件'); }
+  if (!meta || meta.version !== 1 || !Number.isInteger(meta.sourceSize) || meta.sourceSize <= 0 || meta.sourceSize > 5*1024*1024) throw new Error('视频源文件必须不超过 5 MiB');
+  if (typeof meta.base64 !== 'string' || meta.base64.length > 11*1024*1024 || !/^(?:[A-Za-z0-9+/]{4})*(?:[A-Za-z0-9+/]{2}==|[A-Za-z0-9+/]{3}=)?$/.test(meta.base64)) throw new Error('视频数据无效或超过可容纳容量');
+  const b = typeof atob === 'function' ? Uint8Array.from(atob(meta.base64), c=>c.charCodeAt(0)) : Uint8Array.from(Buffer.from(meta.base64,'base64'));
+  const v = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  const u = n=>v.getUint32(n,true);
+  if (b.length<40 || u(0)!==0x31564743) throw new Error('视频资源头损坏');
+  const w=u(4),h=u(8),n=u(12),end=u(20),samples=u(24);
+  if (![[240,240],[240,320],[320,240]].some(s=>s[0]===w&&s[1]===h) || !n || n>(b.length-32)/8 || u(16)!==n*100 || end<32+n*8 || end+samples*2!==b.length || (samples && samples!==n*1600) || u(28)!==16000) throw new Error('视频资源长度或时间信息损坏');
+  let last=32+n*8;
+  for (let i=0;i<n;i++) {
+    const off=u(32+i*8),len=u(36+i*8);
+    if(off!==last || len<4 || off+len>end || b[off]!==255 || b[off+1]!==216 || b[off+len-2]!==255 || b[off+len-1]!==217) throw new Error('视频帧损坏');
+    last=off+len;
+  }
+  if(last!==end) throw new Error('视频帧索引损坏');
+  // CRC32 covers the binary payload, including metadata and PCM.
+  let crc=0xffffffff;
+  for(const byte of b) { crc^=byte; for(let j=0;j<8;j++) crc=(crc>>>1)^((crc&1)?0xedb88320:0); }
+  if (((crc^0xffffffff)>>>0)!==meta.crc32) throw new Error('视频资源校验失败，请重新选择');
+  return {b, key: meta.base64};
+}
+Arduino.forBlock['cycore_gfx_video_resource'] = function(block,generator) {
+  cycoreGfxVideoCore(generator);
+  try {
+    if (typeof window!=='undefined' && window.cycoreVideoConversions && window.cycoreVideoConversions.size) throw new Error('视频正在转换，请完成后编译');
+    const {b,key}=cycoreGfxVideoBytes(block.getFieldValue('VIDEO'));
+    // Keep the cache attached to the current definitions object (recreated each generation).
+    const definitions = generator.codeDict || generator.definitions_ || generator;
+    if (!definitions.__cycoreVideoResources) Object.defineProperty(definitions,'__cycoreVideoResources',{value:new Map(),configurable:true});
+    const cache=definitions.__cycoreVideoResources;
+    if(cache.has(key)) return [cache.get(key),generator.ORDER_ATOMIC];
+    const name='cycoreVideo_'+cycoreGfxSafeId(block);
+    const rows=[];
+    for(let i=0;i<b.length;i+=32) rows.push(Array.from(b.subarray(i,i+32)).join(','));
+    generator.addObject(name,'static const uint8_t '+name+'_bytes[] PROGMEM = {\n'+rows.join(',\n')+'\n};\nstatic const CycoreVideoResource '+name+' = {'+name+'_bytes, sizeof('+name+'_bytes)};');
+    cache.set(key,name); cycoreGfxSetWarning(block,null);
+    return [name,generator.ORDER_ATOMIC];
+  } catch(e) {
+    cycoreGfxSetWarning(block,e.message);
+    // Blockly regenerates the preview while a field is empty or being edited.
+    // Emit a compile guard instead of throwing and breaking the editor.
+    generator.addObject('cycore_video_invalid_'+cycoreGfxSafeId(block),
+      '#error CYCORE_VIDEO_INVALID '+JSON.stringify(e.message));
+    generator.addObject('cycore_video_empty','static const CycoreVideoResource cycoreVideoEmpty = {nullptr, 0};');
+    return ['cycoreVideoEmpty',generator.ORDER_ATOMIC];
+  }
+};
+Arduino.forBlock['cycore_gfx_video_audio'] = function(b,g) {
+  cycoreGfxVideoCore(g);
+  return 'cycoreVideo.audio('+['BCLK','WS','DOUT'].map((n,i)=>cycoreGfxValue(b,g,n,['38','39','40'][i])).join(', ')+');\n';
+};
+Arduino.forBlock['cycore_gfx_video_play'] = function(b,g) {
+  cycoreGfxVideoCore(g);
+  const resource=g.valueToCode(b,'VIDEO',g.ORDER_ATOMIC);
+  if(!resource) {
+    cycoreGfxSetWarning(b,'播放视频积木需要连接视频资源');
+    g.addObject('cycore_video_missing_'+cycoreGfxSafeId(b), '#error CYCORE_VIDEO_INVALID "播放视频积木需要连接视频资源"');
+    return '';
+  }
+  cycoreGfxSetWarning(b,null);
+  return 'cycoreVideo.play('+resource+', '+cycoreGfxValue(b,g,'X','0')+', '+cycoreGfxValue(b,g,'Y','0')+', '+(b.getFieldValue('LOOP')==='TRUE')+', cycoreVideoRender);\n';
+};
+Arduino.forBlock['cycore_gfx_video_control'] = function(b,g) {
+  cycoreGfxVideoCore(g);
+  const action={PAUSE:'pause',RESUME:'resume',STOP:'stop'}[b.getFieldValue('ACTION')]||'stop';
+  return 'cycoreVideo.'+action+'();\n';
+};
+Arduino.forBlock['cycore_gfx_video_volume'] = function(b,g) {cycoreGfxVideoCore(g);return 'cycoreVideo.volume('+cycoreGfxValue(b,g,'VOLUME','80')+');\n';};
+Arduino.forBlock['cycore_gfx_video_state'] = function(b,g) {cycoreGfxVideoCore(g);return ['cycoreVideo.state()',g.ORDER_ATOMIC];};
+Arduino.forBlock['cycore_gfx_video_error'] = function(b,g) {cycoreGfxVideoCore(g);return ['String(cycoreVideo.error())',g.ORDER_ATOMIC];};
