@@ -4,7 +4,9 @@ ESP32 internal RTC time management library provides time setting and acquisition
 
 ## Library Info
 - **Name**: @aily-project/lib-esp32-time
-- **Version**: 1.0.0
+- **Version**: 1.0.1
+
+When using Cycore IoT network time, wait for `cycore_iot_time_ready` in the loop and read the clock directly. Do not pass the six Beijing time components back to `esp32time_set_time`. Both libraries share the ESP32 system clock.
 
 ## Block Definitions
 

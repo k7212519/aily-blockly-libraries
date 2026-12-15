@@ -8,6 +8,24 @@
 
 FreeRTOS 子线程上报示例见 `examples/freertos_report/freertos_report.ino`。线程中只调用局部 `CycoreIoT::Telemetry` 的 `add()`、`addColor()` 和 `publish()`；不要在线程或中断服务函数中调用 `cycoreIoT.loop()`，也不支持从 ISR 上报。
 
+## 当前时间
+
+使用任一时间积木后，设备连上 Wi-Fi 就会在后台通过 SNTP 校时。网络需要允许访问 NTP 服务器（UDP 123）。校时成功后，短时断网仍可读取设备时钟。时间按北京时间（UTC+8）显示。
+
+在主循环中用“如果 → Cycore IoT 时间已就绪”包住读取或上报操作。**MQTT 连接成功时，时间可能仍未就绪。** 不要在连接回调中等待校时。
+
+| 积木 | 返回值 | 时间未就绪时 |
+| --- | --- | --- |
+| 获取北京时间的〔年〕 | 下拉选择年、月、日、小时（0–23）、分钟或秒，返回数字 | 0 |
+| 获取北京时间 格式〔YYYY-MM-DD HH:mm:ss〕 | 按格式返回文本，例如 `2026-12-15 09:05:03` | 空文本 |
+| Cycore IoT 时间已就绪 | 设备系统时钟是否已有有效日期 | 假 |
+
+格式中的 `YYYY`、`MM`、`DD`、`HH`、`mm`、`ss` 依次代表年月日时分秒。月份用大写 `MM`，分钟用小写 `mm`。也支持 `yyyy` 和 `dd`。可直接填写 `YYYY年MM月DD日` 或 `HH:mm:ss`。
+
+Cycore IoT 和 ESP32Time 共用系统时钟。直接打印“获取北京时间 格式”即可，无需将六个分量写回 RTC，也无需再加 28800 秒。旧版 ESP32Time 收到全零日期后可能触发溢出补偿，导致年份多出约 66 年。
+
+积木示例 [current_time.abi](examples/current_time.abi) 在时间就绪后每秒打印年份和完整时间，串口波特率为 115200。
+
 ## Broker 运维配置
 
 首版采用一个已经在 EMQX 中启用的 MQTT 共享账号，后端桥接和教学设备均使用该账号。凭据由部署方维护，并与 `CycoreIoTConfig.h`、后端 `IOT_MQTT_USERNAME`、`IOT_MQTT_PASSWORD` 保持一致。

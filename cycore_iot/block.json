@@ -12,6 +12,17 @@
   {"type":"cycore_iot_is_online","message0":"Cycore IoT 已在线","output":"Boolean","colour":"#00A9D6"},
   {"type":"cycore_iot_reconnect","message0":"Cycore IoT 立即重连","previousStatement":null,"nextStatement":null,"colour":"#00A9D6"},
   {
+    "type":"cycore_iot_time_part","message0":"获取北京时间的 %1",
+    "args0":[{"type":"field_dropdown","name":"PART","options":[["年","Year"],["月","Month"],["日","Day"],["小时","Hour"],["分钟","Minute"],["秒","Second"]]}],
+    "output":"Number","colour":"#00A9D6","tooltip":"返回当前年、月、日、小时（0–23）、分钟或秒。时间未就绪时返回 0。"
+  },
+  {
+    "type":"cycore_iot_formatted_time","message0":"获取北京时间 格式 %1",
+    "args0":[{"type":"field_input","name":"FORMAT","text":"YYYY-MM-DD HH:mm:ss"}],
+    "output":"String","colour":"#00A9D6","tooltip":"YYYY 年、MM 月、DD 日、HH 小时、mm 分钟、ss 秒。可改为 HH:mm:ss 或 YYYY年MM月DD日。时间未就绪时返回空文本。"
+  },
+  {"type":"cycore_iot_time_ready","message0":"Cycore IoT 时间已就绪","output":"Boolean","colour":"#00A9D6","tooltip":"设备时钟有效时为真。首次联网校时需要一些时间，校时后断网仍可读取时间。"},
+  {
     "type":"cycore_iot_on_control","message0":"当 %1 组件 Binding Key %2 收到控制时 %3 %4",
     "args0":[{"type":"field_dropdown","name":"KIND","options":[["按钮","button"],["开关","switch"],["滑块","slider"],["选择器","selector"],["摇杆","joystick"],["颜色","color"]]},{"type":"field_input","name":"KEY","text":"control_1"},{"type":"input_dummy"},{"type":"input_statement","name":"DO"}],
     "colour":"#18B89A"

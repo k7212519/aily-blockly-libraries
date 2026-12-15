@@ -35,6 +35,29 @@ Arduino.forBlock['cycore_iot_on_disconnected'] = function(block, generator) {
 Arduino.forBlock['cycore_iot_is_online'] = function(block, generator) { cycoreIoTEnsure(generator); return ['cycoreIoT.connected()', generator.ORDER_FUNCTION_CALL]; };
 Arduino.forBlock['cycore_iot_reconnect'] = function(block, generator) { cycoreIoTEnsure(generator); return 'cycoreIoT.reconnect();\n'; };
 
+function cycoreIoTEnsureTime(generator) {
+  cycoreIoTEnsure(generator);
+  generator.addSetupEnd('cycore_iot_time_sync', 'cycoreIoT.enableTimeSync();');
+}
+
+Arduino.forBlock['cycore_iot_time_part'] = function(block, generator) {
+  cycoreIoTEnsureTime(generator);
+  const selected = block.getFieldValue('PART');
+  const part = ['Year', 'Month', 'Day', 'Hour', 'Minute', 'Second'].includes(selected) ? selected : 'Year';
+  return [`cycoreIoT.timePart(CycoreIoT::TimePart::${part})`, generator.ORDER_FUNCTION_CALL];
+};
+
+Arduino.forBlock['cycore_iot_formatted_time'] = function(block, generator) {
+  cycoreIoTEnsureTime(generator);
+  const format = block.getFieldValue('FORMAT') || 'YYYY-MM-DD HH:mm:ss';
+  return [`cycoreIoT.formattedTime(${JSON.stringify(format)})`, generator.ORDER_FUNCTION_CALL];
+};
+
+Arduino.forBlock['cycore_iot_time_ready'] = function(block, generator) {
+  cycoreIoTEnsureTime(generator);
+  return ['cycoreIoT.timeReady()', generator.ORDER_FUNCTION_CALL];
+};
+
 Arduino.forBlock['cycore_iot_on_control'] = function(block, generator) {
   cycoreIoTEnsure(generator);
   const key = block.getFieldValue('KEY') || 'control_1';

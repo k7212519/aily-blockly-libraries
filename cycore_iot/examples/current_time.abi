@@ -1,0 +1,37 @@
+{
+  "blocks": {
+    "languageVersion": 0,
+    "blocks": [
+      {"type":"arduino_global","id":"arduino_global_id0","x":30,"y":20,"deletable":false},
+      {
+        "type":"arduino_setup","id":"arduino_setup_id0","x":30,"y":120,"deletable":false,
+        "inputs":{"ARDUINO_SETUP":{"block":{
+          "type":"cycore_iot_begin",
+          "inputs":{
+            "SSID":{"shadow":{"type":"text","fields":{"TEXT":"Your WiFi SSID"}}},
+            "WIFI_PASSWORD":{"shadow":{"type":"text","fields":{"TEXT":"Your WiFi Password"}}},
+            "DEVICE_CODE":{"shadow":{"type":"text","fields":{"TEXT":"Device Code"}}}
+          }
+        }}}
+      },
+      {
+        "type":"arduino_loop","id":"arduino_loop_id0","x":30,"y":380,"deletable":false,
+        "inputs":{"ARDUINO_LOOP":{"block":{
+          "type":"controls_if",
+          "inputs":{
+            "IF0":{"block":{"type":"cycore_iot_time_ready"}},
+            "DO0":{"block":{
+              "type":"cycore_iot_debug",
+              "inputs":{"TEXT":{"block":{"type":"cycore_iot_time_part","fields":{"PART":"Year"}}}},
+              "next":{"block":{
+                "type":"cycore_iot_debug",
+                "inputs":{"TEXT":{"block":{"type":"cycore_iot_formatted_time","fields":{"FORMAT":"YYYY-MM-DD HH:mm:ss"}}}},
+                "next":{"block":{"type":"time_delay","inputs":{"DELAY_TIME":{"shadow":{"type":"math_number","fields":{"NUM":1000}}}}}}
+              }}
+            }}
+          }
+        }}}
+      }
+    ]
+  }
+}

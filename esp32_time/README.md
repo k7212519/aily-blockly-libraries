@@ -7,7 +7,7 @@ ESP32 internal RTC time management library provides time setting and acquisition
 | Field | Value |
 |-------|-------|
 | Package | @aily-project/lib-esp32-time |
-| Version | 1.0.0 |
+| Version | 1.0.1 |
 | Author | Vonweller |
 | Source | https://github.com/fbiego/ESP32Time |
 | License | Original license |
@@ -24,3 +24,5 @@ ESP32 internal RTC time management library provides time setting and acquisition
 
 1. Enable `@aily-project/lib-esp32-time` in Aily Blockly.
 2. Add the library blocks, initialize hardware in `arduino_setup()`, then use read/write blocks in `arduino_loop()`.
+
+The date setter ignores years before 1970, months outside 1–12 and days outside 1–31. This prevents an all-zero date from an unsynchronized clock from triggering the RTC overflow correction. Cycore IoT already synchronizes the ESP32 system clock. Read its time directly once ready, without writing the local time back to the RTC.

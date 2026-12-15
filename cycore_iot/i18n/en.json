@@ -1,1 +1,18 @@
-{"name":"Cycore IoT","description":"Connect to the Cycore IoT dashboard and exchange widget data"}
+{
+  "name": "Cycore IoT",
+  "description": "Connect to the Cycore IoT dashboard and exchange widget data",
+  "toolbox_labels": {"当前时间":"Current time"},
+  "cycore_iot_time_part": {
+    "message0": "Get current %1 in Beijing",
+    "args0": [{"options":[["year","Year"],["month","Month"],["day","Day"],["hour","Hour"],["minute","Minute"],["second","Second"]]}],
+    "tooltip": "Returns the selected field in UTC+8, or 0 until the clock is ready. Hours range from 0 to 23."
+  },
+  "cycore_iot_formatted_time": {
+    "message0": "Get Beijing time in format %1",
+    "tooltip": "Use YYYY for year, MM for month, DD for day, HH for hour, mm for minute and ss for second. Returns empty text until the clock is ready."
+  },
+  "cycore_iot_time_ready": {
+    "message0": "Cycore IoT clock is ready",
+    "tooltip": "True when the device clock has a valid date. The first network time update may arrive after MQTT connects."
+  }
+}
