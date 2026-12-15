@@ -4,7 +4,7 @@ Xiaozhi AI for Arduino is based on the AI ​​Vox voice interaction engine sup
 
 ## Library Info
 - **Name**: @aily-project/lib-esp32-xzai
-- **Version**: 0.0.7
+- **Version**: 0.0.9
 
 ## Block Definitions
 
@@ -28,7 +28,7 @@ Xiaozhi AI for Arduino is based on the AI ​​Vox voice interaction engine sup
 | `aivox3_set_es8311_volume` | Statement | aivox3_es8311_volume(input_value) | `aivox3_set_es8311_volume(math_number(0))` | `g_audio_output_device->set_volume(1);` |
 | `aivox3_set_screen_light` | Statement | aivox3_screen_light(input_value) | `aivox3_set_screen_light(math_number(0))` | `if (kDisplayBacklightPin != GPIO_NUM_NC) { ↵ analogWrite(kDisplayBacklightPin, 1); ↵ }` |
 | `esp32ai_wake_engine` | Statement | (none) | `esp32ai_wake_engine()` | `ai_vox::Engine::GetInstance().Advance();` |
-| `esp32ai_sendtext` | Statement | sendmessage(input_value) | `esp32ai_sendtext(text("value"))` | `// 获取当前设备状态 ↵ esp32aicurrentState = ai_vox_engine.GetCurrentState(); ↵ // 如果设备状态不是kListening，先执行唤醒操作 ↵ if (esp32aicurrentState != ai_vox::ChatState::kListening) { ↵ // 执行唤醒 ↵ ai_vox::Engine::GetInstance().Advance(); ↵ // 等待设备状态变为kListening，最多等待6秒 ↵ unsigned long startTime = millis(); ↵ bool listeningStateReached = false; ↵ while (millis() - startTime < 6000) { ↵ esp32aicurrentState = ai_vox_engine.GetCurrentState(); ↵ if (esp32aicurrentState == ai_vox::ChatState::kListening) { ↵ listeningStateReached = true; ↵ break; ↵ } ↵ delay(100); // 每隔100ms检查一次状态 ↵ } ↵ // 如果6秒内没有进入kListening状态，直接结束 ↵ if (!listeningStateReached) { ↵ // 核心修改：移除break（原大括号内的break无意义，现在直接返回/终止逻辑） ↵ return; ↵ } ↵ // 核心修改2：将阻塞delay(1000)替换为非阻塞等待 ↵ unsigned long waitStartTime = millis(); ↵ bool waitCompleted = false; ↵ while (!waitCompleted) { ↵ // 检查是否已等待1000毫秒 ↵ if (millis() - waitStartTime >= 1000) { ↵ waitCompleted = true; ↵ } ↵ // 等待过程中持续检查设备状态，确保仍处于kListening ↵ esp32aicurrentState = ai_vox_engine.GetCurrentState(); ↵ if (esp32aicurrentState != ai_vox::ChatState::kListening) { ↵ // 状态异常，终止等待 ↵ return; ↵ } ↵ // 短暂延时，避免占用过多CPU资源 ↵ delayMicroseconds(100); ↵ } ↵ } ↵ // 执行发送文本操作 ↵ ai_vox_engine.SendText(std::string("{\"type\": \"listen\", \"state\": \"detect\", \"text\": \"") + String(1).c_str() + std::string("\"}"));` |
+| `esp32ai_sendtext` | Statement | sendmessage(input_value) | `esp32ai_sendtext(text("今天天气怎么样"))` | `xzaiSendMessage("今天天气怎么样");` |
 | `aivox_lcd_show_status` | Statement | location(dropdown), ai_vox_content(input_value) | `aivox_lcd_show_status(ShowStatus, math_number(0))` | `std::string chatRole;` |
 | `esp32ai_state_change_root` | Hat | STATE_HANDLERS(input_statement) | `esp32ai_state_change_root()` | `std::shared_ptr<ai_vox::Observer> g_observer = std::make_shared<ai_vox::Observer>(); ↵ // 将观察者设置到 AI 引擎 ↵ ai_vox::Engine::GetInstance().SetObserver(g_observer); ↵ void HandleStateChangedEvent(const ai_vox::StateChangedEvent& event) { ↵ // 提取当前状态 ↵ auto currentState = event.new_state; ↵ // 根据当前状态执行相应的处理逻辑 ↵ switch (currentState) { ↵ default: ↵ break; ↵ } ↵ } ↵ // 从观察者获取并处理所有待处理事件 ↵ if (g_observer) { ↵ const auto events = g_observer->PopEvents(); ↵ for (const auto& event : events) { ↵ if (auto state_changed_event = std::get_if<ai_vox::StateChangedEvent>(&event)) { ↵ HandleStateChangedEvent(*state_changed_event); ↵ } ↵ } ↵ }` |
 | `esp32ai_state_change_case` | Statement | STATE(dropdown), DO(input_statement) | `esp32ai_state_change_case(kIdle)` | `case ai_vox::ChatState::kIdle: ↵ break;` |
@@ -36,6 +36,9 @@ Xiaozhi AI for Arduino is based on the AI ​​Vox voice interaction engine sup
 | `aivox3_ST77789TurnOffBacklight_engine` | Statement | (none) | `aivox3_ST77789TurnOffBacklight_engine()` | `g_display->TurnOffBacklight();` |
 | `esp32ai_loop_activation` | Hat | STATE_HANDLERS(input_statement) | `esp32ai_loop_activation()` | `std::shared_ptr<ai_vox::Observer> g_observer = std::make_shared<ai_vox::Observer>(); ↵ // 将观察者设置到 AI 引擎 ↵ ai_vox::Engine::GetInstance().SetObserver(g_observer); ↵ void HandleActivationEvent(const ai_vox::ActivationEvent& event) { ↵ const char* code = event.code.c_str(); ↵ const char* message = event.message.c_str(); ↵ } ↵ // 从观察者获取并处理所有待处理事件 ↵ if (g_observer) { ↵ const auto events = g_observer->PopEvents(); ↵ for (const auto& event : events) { ↵ if (auto state_changed_event = std::get_if<ai_vox::StateChangedEvent>(&event)) { ↵ HandleStateChangedEvent(*state_changed_event); ↵ } else if (auto activation_event = std::get_if<ai_vox::ActivationEvent>(&event)) { ↵ HandleActivationEvent(*activation_event); ↵ } ↵ } ↵ }` |
 | `get_aivox_activation_message` | Value | activation_type(dropdown) | `get_aivox_activation_message(code)` | `code` |
+| `esp32ai_time_part` | Number | PART(dropdown) | `esp32ai_time_part(Year)` | `XzaiClock::part(XzaiClock::Part::Year)` |
+| `esp32ai_formatted_time` | String | FORMAT(field_input) | `esp32ai_formatted_time("YYYY-MM-DD HH:mm:ss")` | `XzaiClock::format("YYYY-MM-DD HH:mm:ss")` |
+| `esp32ai_time_ready` | Boolean | None | `esp32ai_time_ready()` | `XzaiClock::ready()` |
 | `esp32ai_loop_emotion` | Hat | STATE_HANDLERS(input_statement) | `esp32ai_loop_emotion()` | `std::shared_ptr<ai_vox::Observer> g_observer = std::make_shared<ai_vox::Observer>(); ↵ // 将观察者设置到 AI 引擎 ↵ ai_vox::Engine::GetInstance().SetObserver(g_observer); ↵ void HandleEmotionEvent(const ai_vox::EmotionEvent& event) { ↵ auto&& emotion = event.emotion; ↵ } ↵ // 从观察者获取并处理所有待处理事件 ↵ if (g_observer) { ↵ const auto events = g_observer->PopEvents(); ↵ for (const auto& event : events) { ↵ if (auto state_changed_event = std::get_if<ai_vox::StateChangedEvent>(&event)) { ↵ HandleStateChangedEvent(*state_changed_event); ↵ } else if (auto activation_event = std::get_if<ai_vox::ActivationEvent>(&event)) { ↵ HandleActivationEvent(*activation_event); ↵ } else if (auto emotion_event = std::get_if<ai_vox::EmotionEvent>(&event)) { ↵ HandleEmotionEvent(*emotion_event); ↵ } ↵ } ↵ }` |
 | `get_aivox_emotion_result` | Value | (none) | `get_aivox_emotion_result()` | `emotion.c_str()` |
 | `aivox_emotion` | Value | emotion(dropdown) | `aivox_emotion(happy)` | `emotion == "happy"` |
@@ -83,6 +86,7 @@ Xiaozhi AI for Arduino is based on the AI ​​Vox voice interaction engine sup
 | location | ShowStatus, SetEmotion, SetChatMessage | aivox_lcd_show_status |
 | STATE | kIdle, kInitted, kLoading, kLoadingFailed, kStandby, kConnecting, kListening, kSpeaking | esp32ai_state_change_case |
 | activation_type | code, message | get_aivox_activation_message |
+| PART | Year, Month, Day, Hour, Minute, Second | esp32ai_time_part |
 | emotion | happy, cool, laughing, funny, sad, angry, crying, loving, embarrassed, surprised, shocked, thinking, winking, relaxed, delicious, kissy, confident, sleepy, silly, confused | aivox_emotion, aivox_emotion_list |
 | chat_role | Assistant, User | aivox_loop_chat_message_role_var |
 | MODE | regular, set_only, report_only | aivox_mcp_register_control_command, esp32ai_loop_mcp_new |
@@ -104,6 +108,10 @@ arduino_loop()
 ```
 
 ## Notes
+
+Use `esp32ai_sendtext` once per button click or sensor transition after configuring and starting the engine. Pass plain text, a string expression or a number. The engine opens a session when needed, waits for the server hello, and encodes the text in a listen/detect frame with the current session ID. Do not add a separate wake action, wait loop or JSON wrapper. A successful write does not guarantee that a given server accepts arbitrary text prompts.
+
+The time blocks under Status and Activation use the ESP32 system clock in Beijing time (UTC+8). Connect Wi-Fi normally. SNTP starts asynchronously in the main loop and reuses an existing client. Check `esp32ai_time_ready()` before reading, even in AI activation callbacks. Until ready, numeric fields return 0 and formatted time returns empty text. Use `MM` for month and `mm` for minutes. Do not write the result back to the RTC or add another time zone offset.
 
 1. **Variable**: `aivox_mcp_control_param("varName", ...)` creates variable `$varName`; pass `$varName` directly to `field_variable` slots; use `variables_get($varName)` only for `input_value` slots.
 2. **Parameter order**: ABS parameters follow `block.json` args order.

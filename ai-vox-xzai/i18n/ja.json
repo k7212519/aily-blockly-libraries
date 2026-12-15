@@ -432,6 +432,19 @@
       }
     ]
   },
+  "esp32ai_time_part": {
+    "message0": "北京時間の %1",
+    "tooltip": "時刻が未設定の場合は 0 を返します。",
+    "args0": [{"options": [["年", "Year"], ["月", "Month"], ["日", "Day"], ["時", "Hour"], ["分", "Minute"], ["秒", "Second"]]}]
+  },
+  "esp32ai_formatted_time": {
+    "message0": "北京時間を %1 形式で取得",
+    "tooltip": "YYYY-MM-DD HH:mm:ss MM は月、mm は分です。未設定の場合は空の文字列を返します。"
+  },
+  "esp32ai_time_ready": {
+    "message0": "小智AI の時計が使用可能",
+    "tooltip": "時刻が有効な場合は真。同期後はオフラインでも使用できます。"
+  },
   "esp32ai_loop_emotion": {
     "message0": "AIが絵文字コードを受け取ったとき",
     "tooltip": "AI-VOX絵文字事件の背後にある論理",

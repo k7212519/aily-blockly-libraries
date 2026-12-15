@@ -432,6 +432,19 @@
       }
     ]
   },
+  "esp32ai_time_part": {
+    "message0": "Heure de Pékin %1",
+    "tooltip": "Renvoie 0 tant que l’horloge n’est pas prête.",
+    "args0": [{"options": [["année", "Year"], ["mois", "Month"], ["jour", "Day"], ["heure", "Hour"], ["minute", "Minute"], ["seconde", "Second"]]}]
+  },
+  "esp32ai_formatted_time": {
+    "message0": "Heure de Pékin au format %1",
+    "tooltip": "YYYY-MM-DD HH:mm:ss MM indique le mois et mm les minutes. Renvoie un texte vide tant que l’horloge n’est pas prête."
+  },
+  "esp32ai_time_ready": {
+    "message0": "Horloge de Xiaozhi AI prête",
+    "tooltip": "Vrai si l’heure est valide, même hors ligne après synchronisation."
+  },
   "esp32ai_loop_emotion": {
     "message0": "Quand l’IA reçoit un code emoji",
     "tooltip": "La logique derrière l’incident de l’emoji IA-VOX",

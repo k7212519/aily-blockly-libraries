@@ -432,6 +432,19 @@
       }
     ]
   },
+  "esp32ai_time_part": {
+    "message0": "Hora de Pekín %1",
+    "tooltip": "Devuelve 0 hasta que el reloj esté listo.",
+    "args0": [{"options": [["año", "Year"], ["mes", "Month"], ["día", "Day"], ["hora", "Hour"], ["minuto", "Minute"], ["segundo", "Second"]]}]
+  },
+  "esp32ai_formatted_time": {
+    "message0": "Hora de Pekín con formato %1",
+    "tooltip": "YYYY-MM-DD HH:mm:ss MM indica el mes y mm los minutos. Devuelve texto vacío hasta que el reloj esté listo."
+  },
+  "esp32ai_time_ready": {
+    "message0": "Reloj de Xiaozhi AI listo",
+    "tooltip": "Verdadero si la hora es válida, incluso sin conexión tras la sincronización."
+  },
   "esp32ai_loop_emotion": {
     "message0": "Cuando la IA recibe un código emoji",
     "tooltip": "La lógica detrás del incidente del emoji IA-VOX",

@@ -331,7 +331,7 @@
   },
   "esp32ai_sendtext": {
     "message0": "主动发送消息 %1 ",
-    "tooltip": "主动给小智发送消息，让他干活"
+    "tooltip": "向小智异步发送文本。待命时自动连接，无需先唤醒。建议每次按键或条件变化只触发一次。"
   },
   "aivox_lcd_show_status": {
     "message0": "在 %1显示 %2 ",
@@ -431,6 +431,19 @@
         ]
       }
     ]
+  },
+  "esp32ai_time_part": {
+    "message0": "获取北京时间的 %1",
+    "tooltip": "返回当前年、月、日、小时（0–23）、分钟或秒。时间未就绪时返回 0。",
+    "args0": [{"options": [["年", "Year"], ["月", "Month"], ["日", "Day"], ["小时", "Hour"], ["分钟", "Minute"], ["秒", "Second"]]}]
+  },
+  "esp32ai_formatted_time": {
+    "message0": "获取北京时间 格式 %1",
+    "tooltip": "YYYY 年、MM 月、DD 日、HH 小时、mm 分钟、ss 秒。时间未就绪时返回空文本。"
+  },
+  "esp32ai_time_ready": {
+    "message0": "小智AI 时间已就绪",
+    "tooltip": "设备时钟有效时为真。Wi-Fi 连接后自动校时，校时后断网仍可读取时间。"
   },
   "esp32ai_loop_emotion": {
     "message0": "当AI收到表情码",

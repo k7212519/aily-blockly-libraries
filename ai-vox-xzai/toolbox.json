@@ -310,6 +310,18 @@
                 {
                     "kind": "block",
                     "type": "get_aivox_activation_message"
+                },
+                {
+                    "kind": "block",
+                    "type": "esp32ai_time_part"
+                },
+                {
+                    "kind": "block",
+                    "type": "esp32ai_formatted_time"
+                },
+                {
+                    "kind": "block",
+                    "type": "esp32ai_time_ready"
                 }
             ]
         },

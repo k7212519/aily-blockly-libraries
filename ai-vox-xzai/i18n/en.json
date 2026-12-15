@@ -331,7 +331,7 @@
   },
   "esp32ai_sendtext": {
     "message0": "Actively send messages %1",
-    "tooltip": "Take the initiative to send messages to Xiaozhi and ask him to work"
+    "tooltip": "Send text asynchronously. Connects from standby without a separate wake action. Trigger once per button press or condition change."
   },
   "aivox_lcd_show_status": {
     "message0": "Display %2 in %1",
@@ -431,6 +431,19 @@
         ]
       }
     ]
+  },
+  "esp32ai_time_part": {
+    "message0": "Current %1 in Beijing",
+    "tooltip": "Returns 0 until the clock is ready.",
+    "args0": [{"options": [["year", "Year"], ["month", "Month"], ["day", "Day"], ["hour", "Hour"], ["minute", "Minute"], ["second", "Second"]]}]
+  },
+  "esp32ai_formatted_time": {
+    "message0": "Beijing time in format %1",
+    "tooltip": "YYYY-MM-DD HH:mm:ss MM means month and mm means minute. Returns empty text until ready."
+  },
+  "esp32ai_time_ready": {
+    "message0": "Xiaozhi AI clock is ready",
+    "tooltip": "True when the device clock is valid, even if Wi-Fi disconnects after synchronization."
   },
   "esp32ai_loop_emotion": {
     "message0": "When AI receives emoticon code",

@@ -432,6 +432,19 @@
       }
     ]
   },
+  "esp32ai_time_part": {
+    "message0": "取得北京時間的 %1",
+    "tooltip": "連線後自動校時。未就緒時傳回 0。",
+    "args0": [{"options": [["年", "Year"], ["月", "Month"], ["日", "Day"], ["小時", "Hour"], ["分鐘", "Minute"], ["秒", "Second"]]}]
+  },
+  "esp32ai_formatted_time": {
+    "message0": "取得北京時間 格式 %1",
+    "tooltip": "YYYY-MM-DD HH:mm:ss MM 表示月份，mm 表示分鐘。未就緒時傳回空文字。"
+  },
+  "esp32ai_time_ready": {
+    "message0": "小智AI 時間已就緒",
+    "tooltip": "裝置時鐘有效時為真。校時後離線仍可讀取時間。"
+  },
   "esp32ai_loop_emotion": {
     "message0": "當AI收到表情碼",
     "tooltip": "AI-VOX表情事件的邏輯",

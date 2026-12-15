@@ -432,6 +432,19 @@
       }
     ]
   },
+  "esp32ai_time_part": {
+    "message0": "Pekinger Zeit %1",
+    "tooltip": "Gibt 0 zurück, bis die Uhr bereit ist.",
+    "args0": [{"options": [["Jahr", "Year"], ["Monat", "Month"], ["Tag", "Day"], ["Stunde", "Hour"], ["Minute", "Minute"], ["Sekunde", "Second"]]}]
+  },
+  "esp32ai_formatted_time": {
+    "message0": "Pekinger Zeit im Format %1",
+    "tooltip": "YYYY-MM-DD HH:mm:ss MM steht für Monat, mm für Minute. Bis die Uhr bereit ist, bleibt der Text leer."
+  },
+  "esp32ai_time_ready": {
+    "message0": "Xiaozhi-KI-Uhr bereit",
+    "tooltip": "Wahr bei gültiger Uhrzeit, nach der Synchronisierung auch offline."
+  },
   "esp32ai_loop_emotion": {
     "message0": "Wenn KI einen Emoji-Code erhält",
     "tooltip": "Die Logik hinter dem KI-VOX-Emoji-Vorfall",

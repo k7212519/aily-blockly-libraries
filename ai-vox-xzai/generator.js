@@ -2791,101 +2791,23 @@ Arduino.forBlock['esp32ai_wake_engine'] = function(block, generator) {
     return `ai_vox::Engine::GetInstance().Advance();\n`;
 };
 
-// 主动发送消息
+// 只传递消息内容。连接、会话 ID 和 JSON 编码由引擎处理。
 Arduino.forBlock['esp32ai_sendtext'] = function(block, generator) {
-  let sendmessage = generator.valueToCode(block, 'sendmessage', generator.ORDER_ATOMIC) || '""';
-  let code = '';
-
-  // 1. 移除不必要的括号（如果是括号包裹的表达式）
-  const isParenthesized = /^\((.*)\)$/.test(sendmessage);
-  if (isParenthesized) {
-    sendmessage = sendmessage.match(/^\((.*)\)$/)[1];
-  }
-
-  generator.addObject('ai_vox_engine', `auto& ai_vox_engine = ai_vox::Engine::GetInstance();`, true);
-  generator.addObject('esp32aicurrentState', `ai_vox::ChatState esp32aicurrentState = ai_vox_engine.GetCurrentState();`, true);
-
-  // 2. 判断是否为 带引号的字符串字面量 或 已调用.c_str() 或 const char* 类型
-  const isQuotedString = /^"(.*)"$/.test(sendmessage);
-  const isAlreadyCStr = /\.c_str\(\)$/.test(sendmessage);
-  const isConstCharPtr = /^\s*message\s*$/.test(sendmessage) || /^\s*emotion\.c_str\(\)\s*$/.test(sendmessage);
-  // 匹配整数（正负）、浮点数（正负、小数、科学计数法）
-  const isNumber = /^-?\d+(\.\d+)?([eE][-+]?\d+)?$/.test(sendmessage.trim());
-
-  // 3. 构建正确的 JSON 字符串（使用 Arduino String 类拼接，避免引号冲突）
-  let sendTextCode = '';
-  const jsonPrefix = "{\\\"type\\\": \\\"listen\\\", \\\"state\\\": \\\"detect\\\", \\\"text\\\": \\\"";
-  const jsonSuffix = "\\\"}";
-
-  if (isQuotedString || isAlreadyCStr || isConstCharPtr) {
-    // 情况1：sendmessage 是带引号字面量/已转c_str/const char*
-    if (isQuotedString) {
-      // 移除 sendmessage 自带的双引号
-      const innerText = sendmessage.replace(/^"(.*)"$/, '$1');
-      // 直接拼接为 std::string，无需 Arduino String
-      sendTextCode = `ai_vox_engine.SendText(std::string("${jsonPrefix}") + "${innerText}" + std::string("${jsonSuffix}"));\n`;
-    } else {
-      // 非字符串字面量，拼接为 std::string
-      sendTextCode = `ai_vox_engine.SendText(std::string("${jsonPrefix}") + ${sendmessage} + std::string("${jsonSuffix}"));\n`;
-    }
-  } else if (isNumber) {
-    // 情况2：数字类型（自动转文本）
-    // 区分整数和浮点数，适配 std::to_string（整数）和 String（浮点数，兼容更多场景）
-    sendTextCode = `ai_vox_engine.SendText(std::string("${jsonPrefix}") + String(${sendmessage}).c_str() + std::string("${jsonSuffix}"));\n`;
+  generator.addLibrary('include_aivox_engine', '#include "ai_vox_engine.h"');
+  generator.addObject('esp32ai_send_message', `const auto xzaiSendMessage = [](const auto &value) {
+  auto &engine = ai_vox::Engine::GetInstance();
+  if constexpr (std::is_convertible_v<decltype(value), std::string>) {
+    engine.SendChatText(value);
   } else {
-    // 情况2：sendmessage 是 Arduino String 类型，先转 c_str() 再构建 std::string
-    sendTextCode = `ai_vox_engine.SendText(std::string("${jsonPrefix}") + ${sendmessage}.c_str() + std::string("${jsonSuffix}"));\n`;
+    engine.SendChatText(String(value).c_str());
   }
-  
-  code = `// 获取当前设备状态
-  esp32aicurrentState = ai_vox_engine.GetCurrentState();
-  
-  // 如果设备状态不是kListening，先执行唤醒操作
-  if (esp32aicurrentState != ai_vox::ChatState::kListening) {
-    // 执行唤醒
-    ai_vox::Engine::GetInstance().Advance();
-    
-    // 等待设备状态变为kListening，最多等待6秒
-    unsigned long startTime = millis();
-    bool listeningStateReached = false;
-    while (millis() - startTime < 6000) {
-      esp32aicurrentState = ai_vox_engine.GetCurrentState();
-      if (esp32aicurrentState == ai_vox::ChatState::kListening) {
-        listeningStateReached = true;
-        break;
-      }
-      delay(100); // 每隔100ms检查一次状态
-    }
-    
-    // 如果6秒内没有进入kListening状态，直接结束
-    if (!listeningStateReached) {
-      // 核心修改：移除break（原大括号内的break无意义，现在直接返回/终止逻辑）
-      return;
-    }
-    
-    // 核心修改2：将阻塞delay(1000)替换为非阻塞等待
-    unsigned long waitStartTime = millis();
-    bool waitCompleted = false;
-    while (!waitCompleted) {
-      // 检查是否已等待1000毫秒
-      if (millis() - waitStartTime >= 1000) {
-        waitCompleted = true;
-      }
-      // 等待过程中持续检查设备状态，确保仍处于kListening
-      esp32aicurrentState = ai_vox_engine.GetCurrentState();
-      if (esp32aicurrentState != ai_vox::ChatState::kListening) {
-        // 状态异常，终止等待
-        return;
-      }
-      // 短暂延时，避免占用过多CPU资源
-      delayMicroseconds(100);
-    }
-  }
-  
-  // 执行发送文本操作
-  ${sendTextCode}\n`;
-
-  return code;
+};`);
+  const input = block.getInputTargetBlock('sendmessage');
+  // 默认文本块直接提供原始内容，在这里转义 C++ 字符串字面量。
+  const text = input?.type === 'text'
+    ? JSON.stringify(input.getFieldValue('TEXT') || '')
+    : generator.valueToCode(block, 'sendmessage', generator.ORDER_ATOMIC) || '""';
+  return `xzaiSendMessage(${text});\n`;
 };
 
 Arduino.forBlock['aivox_lcd_show_status'] = function (block, generator) {
@@ -3097,6 +3019,85 @@ Arduino.forBlock['get_aivox_activation_message'] = function(block, generator) {
   let code = `${activation_type}`;
   return [code, Arduino.ORDER_MEMBER]; 
 }
+
+// 只在主循环中启动一次校时。AI 回调和 FreeRTOS 任务只读系统时钟。
+function esp32aiEnsureClock(generator) {
+  generator.addLibrary('esp32ai_clock_headers', `#include <WiFi.h>
+#include <esp_sntp.h>
+#include <time.h>`);
+  generator.addLoopBegin('esp32ai_clock_sync', `static bool xzaiClockStarted = false;
+  if (!xzaiClockStarted && WiFi.status() == WL_CONNECTED) {
+    if (!esp_sntp_enabled()) {
+      esp_sntp_setoperatingmode(ESP_SNTP_OPMODE_POLL);
+      esp_sntp_setservername(0, "ntp.aliyun.com");
+      esp_sntp_setservername(1, "ntp.tencent.com");
+      esp_sntp_setservername(2, "pool.ntp.org");
+      esp_sntp_init();
+    }
+    xzaiClockStarted = true;
+  }`);
+  generator.addObject('esp32ai_clock', `struct XzaiClock {
+  enum class Part { Year, Month, Day, Hour, Minute, Second };
+  static constexpr time_t minTime = 1577836800;  // 2020-01-01 UTC
+
+  static bool ready() { return time(nullptr) >= minTime; }
+
+  static bool read(struct tm &result) {
+    time_t now = time(nullptr);
+    if (now < minTime) return false;
+    now += 8 * 3600;  // Beijing time without changing the system time zone.
+    return gmtime_r(&now, &result) != nullptr;
+  }
+
+  static int part(Part field) {
+    struct tm now;
+    if (!read(now)) return 0;
+    switch (field) {
+      case Part::Year: return now.tm_year + 1900;
+      case Part::Month: return now.tm_mon + 1;
+      case Part::Day: return now.tm_mday;
+      case Part::Hour: return now.tm_hour;
+      case Part::Minute: return now.tm_min;
+      case Part::Second: return now.tm_sec;
+    }
+    return 0;
+  }
+
+  static String format(String pattern) {
+    struct tm now;
+    if (!read(now)) return "";
+    static const struct { const char *token; const char *spec; } fields[] = {
+      {"YYYY", "%Y"}, {"yyyy", "%Y"}, {"MM", "%m"}, {"DD", "%d"},
+      {"dd", "%d"}, {"HH", "%H"}, {"mm", "%M"}, {"ss", "%S"}
+    };
+    for (const auto &field : fields) {
+      if (pattern.indexOf(field.token) < 0) continue;
+      char digits[5];
+      if (!strftime(digits, sizeof(digits), field.spec, &now)) return "";
+      pattern.replace(field.token, digits);
+    }
+    return pattern;
+  }
+};`);
+}
+
+Arduino.forBlock['esp32ai_time_part'] = function(block, generator) {
+  esp32aiEnsureClock(generator);
+  const selected = block.getFieldValue('PART');
+  const part = ['Year', 'Month', 'Day', 'Hour', 'Minute', 'Second'].includes(selected) ? selected : 'Year';
+  return [`XzaiClock::part(XzaiClock::Part::${part})`, generator.ORDER_FUNCTION_CALL];
+};
+
+Arduino.forBlock['esp32ai_formatted_time'] = function(block, generator) {
+  esp32aiEnsureClock(generator);
+  const format = block.getFieldValue('FORMAT') || 'YYYY-MM-DD HH:mm:ss';
+  return [`XzaiClock::format(${JSON.stringify(format)})`, generator.ORDER_FUNCTION_CALL];
+};
+
+Arduino.forBlock['esp32ai_time_ready'] = function(block, generator) {
+  esp32aiEnsureClock(generator);
+  return ['XzaiClock::ready()', generator.ORDER_FUNCTION_CALL];
+};
 
 Arduino.forBlock['esp32ai_loop_emotion'] = function(block, generator) {
   const key = "HandleEmotionEvent";

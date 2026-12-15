@@ -432,6 +432,19 @@
       }
     ]
   },
+  "esp32ai_time_part": {
+    "message0": "베이징 시간의 %1",
+    "tooltip": "시간이 설정되기 전에는 0을 반환합니다.",
+    "args0": [{"options": [["연도", "Year"], ["월", "Month"], ["일", "Day"], ["시", "Hour"], ["분", "Minute"], ["초", "Second"]]}]
+  },
+  "esp32ai_formatted_time": {
+    "message0": "베이징 시간 형식 %1",
+    "tooltip": "YYYY-MM-DD HH:mm:ss MM은 월, mm은 분입니다. 준비되기 전에는 빈 문자열을 반환합니다."
+  },
+  "esp32ai_time_ready": {
+    "message0": "샤오즈 AI 시계 준비됨",
+    "tooltip": "시계가 유효하면 참입니다. 동기화 후에는 오프라인에서도 사용할 수 있습니다."
+  },
   "esp32ai_loop_emotion": {
     "message0": "AI가 이모지 코드를 받을 때",
     "tooltip": "AI-VOX 이모지 사건의 논리",
